@@ -7,7 +7,7 @@ using System.IO;
 namespace InventoryExpanded
 {
     [HarmonyPatch]
-    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.5.1")]
+    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.7.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         private readonly Harmony patches = new Harmony("col.inventoryexpanded");

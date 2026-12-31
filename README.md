@@ -1,11 +1,23 @@
-# Caves of Lore — Inventory Expanded
+﻿# Caves of Lore — Inventory Expanded
 
-Version 0.5.1 filters the game's shared inventory grid and guards player shortcuts during search. The window uses the inventory font and draws its own pixel-art frames at runtime.
+Version 0.7.0 searches item descriptions, spells and bonuses alongside names and materials. The filter window uses the inventory font and draws its own pixel-art frames at runtime.
 The development baseline is Windows x64, Steam build 27461508, Unity 2022.3.62f3 (Mono).
+
+## Stack duplicates
+
+Click the stacked bars above Sort to consolidate compatible items across **every shared inventory page**, including items hidden by a filter. The button acts immediately. Hover for a reminder of its scope. The original single-item stacking button remains available.
+
+Stack All fills earlier partial stacks first. With a limit of 99, stacks of 70, 50 and 40 become 99 and 61. Full stacks stay in place. The button reports the quantity moved and slots freed, and preserves the active filter. Empty slots remain where they were freed.
+
+The mod skips containers, unique or modified items, locked items and non-stackable items. It respects the game's material and modifier checks and keeps different sale marks, identification states and custom names separate. Equipped gear and items inside chests are outside the shared list. Finish dragging, splitting or transferring before stacking.
+
+Run `.\Test-Stacking.ps1` after building to exercise the planner with a stand-in for the game's compatibility check. For in-game testing, use a backed-up save. Split an item, apply an unrelated filter, stack twice, and verify total quantities, empty slots, selection and equipment. Save to a separate slot and reload to verify persistence.
 
 ## Find an item
 
-Open the regular shared inventory and press **F6** or click the **funnel beneath Sort** on the left. Type part of a name, material or slot. Search ignores case and requires every word to match somewhere on the item. For example, try `chitin` with **Gloves**, or `iron` with **Swords** and **One-handed**.
+Open the regular shared inventory and press **F6** or click the **funnel beneath Sort** on the left. Search ignores case and requires every word to match somewhere on the item. Try `chitin` with **Gloves**, `resist fire`, or `magic missile` with **Rings**. A ring granting that spell can match even when its name contains neither word.
+
+Search includes item notes, spellbook entries, granted spell and skill names, aura names, damage types and formatted bonus text. It skips undiscovered bonuses and full descriptions of linked skills. Search text is cached between keystrokes and cleared on native inventory refreshes.
 
 - **Item type** covers the sorting menu's 16 groups. Books includes spellbooks, lore books and the Codex. Gems & Ore includes Iron Ore, Silver Ore, Corundum Ore, Manatite and Elder Stone. Ingredients excludes those five.
 - **Equipment slot** includes Helmets for headwear and Gloves for hand gear. Chest is a torso slot. Chests in the item type section are containers.
@@ -22,6 +34,8 @@ The filter reads the entire shared list without sorting or moving items. It is i
 ## Filter regression checks
 
 After building, run `.\Test-Categories.ps1` in Windows PowerShell to check the compiled filters against the game's item types. Pass `-GameDir` for another installation.
+
+Run `.\Test-Search.ps1` for matching and cache tests using stand-ins for Unity localization and bonus formatting. In game, compare an identified ring's bonus text with the search results, check an unidentified item, then identify it and search again.
 
 - Check that the funnel sits below Sort and the top tabs remain unobstructed. Change inventory slot size, hover the active funnel, and clear with the X.
 - Open the filter at 16:9. The grid and portraits should stay visible. Check the gold selected buttons, the longest labels, and search input. The window logs its font name to Unity's Player.log.

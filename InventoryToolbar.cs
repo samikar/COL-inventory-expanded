@@ -10,6 +10,8 @@ namespace InventoryExpanded
         private Canvas sortCanvas;
         private Text hintText;
         private Image funnel;
+        private Button stackButton;
+        private const float StackY = 162;
         private string filterHint;
         private readonly Vector3[] corners = new Vector3[4];
         private static readonly Color Silver = new Color32(206, 204, 211, 255);
@@ -22,6 +24,14 @@ namespace InventoryExpanded
             toolbar.anchorMin = toolbar.anchorMax = new Vector2(0, 1);
             toolbar.sizeDelta = new Vector2(56, 56);
             launcher = root;
+            var stack = Tool("Stack All", StackY, StackAll);
+            stackButton = stack.GetComponent<Button>();
+            // Three offset bars and a downward arrow.
+            for (int i = 0; i < 3; i++)
+                Detail(stack, -6, -12 + i * 10, 24 - i * 4, 6, Silver);
+            Detail(stack, 13, 5, 4, 20, Gold);
+            for (int i = 0; i < 3; i++)
+                Detail(stack, 13, -5 - i * 3, 14 - 5 * i, 3, Gold);
             var button = Tool("Filter", 0, Open);
             // Stepped funnel with a hollow neck, in the same 56-unit square as the other tools.
             funnel = Detail(button, 0, 15, 36, 4, Silver);
@@ -127,13 +137,20 @@ namespace InventoryExpanded
             }
             toolbar.localScale = Vector3.one * (size / 56f);
             toolbar.anchoredPosition = center;
+            stackButton.interactable = CanStack();
+            bool stackHover = RectTransformUtility.RectangleContainsScreenPoint(
+                (RectTransform)stackButton.transform, Input.mousePosition);
+            bool showResult = Time.unscaledTime < stackMessageUntil;
             bool over = RectTransformUtility.RectangleContainsScreenPoint(toolbar, Input.mousePosition);
             bool reset = clear.activeSelf &&
                 RectTransformUtility.RectangleContainsScreenPoint((RectTransform)clear.transform, Input.mousePosition);
-            hintBox.gameObject.SetActive(over || reset);
-            if (!over && !reset) return;
-            hintBox.anchoredPosition = new Vector2(33, reset ? -65 : 0);
-            hintText.text = reset ? "Clear filter" : filterHint;
+            bool stackHint = stackHover || showResult;
+            hintBox.gameObject.SetActive(over || reset || stackHint);
+            if (!over && !reset && !stackHint) return;
+            hintBox.anchoredPosition = new Vector2(33, stackHint ? StackY : reset ? -65 : 0);
+            hintText.text = showResult ? stackMessage : stackHover ?
+                (stackButton.interactable ? "Stack All  ·  All pages, including hidden items" : "Finish the current action first") :
+                reset ? "Clear filter" : filterHint;
             float w = Mathf.Clamp(hintText.preferredWidth + 26, 110, 500);
             hintBox.sizeDelta = new Vector2(w, 36);
             hintText.rectTransform.sizeDelta = new Vector2(w - 12, 32);

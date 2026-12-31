@@ -6,7 +6,6 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
-using Slot = ItemBase.BodyPlacement;
 using WeaponClass = ItemBase.WeaponClass;
 using WeaponType = ItemBase.WeaponType;
 
@@ -128,6 +127,7 @@ namespace InventoryExpanded
 
         private void Hide()
         {
+            InvalidateSearch();
             modal.SetActive(false);
             launcher.SetActive(false);
             filtered = false;
@@ -171,7 +171,17 @@ namespace InventoryExpanded
         {
             results.Clear();
             visible.Clear();
-            var terms = search.text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var terms = ItemSearch.Terms(search.text);
+            var timer = terms.Length > 0 ? System.Diagnostics.Stopwatch.StartNew() : null;
+            if (terms.Length > 0 && !loadedSkills && ui.database != null && ui.database.defaultSkillsHolder != null)
+            {
+                var skills = ui.database.defaultSkillsHolder;
+                index.Clear();
+                index.Register(skills.mySkills);
+                index.Register(skills.myAbilities);
+                index.Register(skills.mySpells);
+                loadedSkills = true;
+            }
             var items = ui.partyController.inventoryItems;
             for (int i = 0; i < items.Count; i++)
             {
@@ -180,7 +190,7 @@ namespace InventoryExpanded
                 if (!InventoryCategories.Matches(item, category, unidentified, sellable)) continue;
                 if (category == Weapons && ((kind != 0 && item.m_WeaponClass != kind) ||
                     (style != 0 && item.m_WeaponType != style))) continue;
-                if (terms.Length == 0 || Matches(item, terms)) results.Add((i, item));
+                if (terms.Length == 0 || index.Matches(item, terms)) results.Add((i, item));
             }
             if (order == Order.Newest)
                 results.Sort((a, b) => CompareDescending(a.item.gatherGlobalTime, b.item.gatherGlobalTime, a.index, b.index));
@@ -190,6 +200,8 @@ namespace InventoryExpanded
                 foreach (var entry in results) values[entry.index] = ReadValue(entry.item);
                 results.Sort((a, b) => CompareDescending(values[a.index], values[b.index], a.index, b.index));
             }
+            if (timer != null)
+                Debug.Log($"Inventory Expanded: searched {items.Count} slots in {timer.ElapsedMilliseconds} ms, matches={results.Count}");
             page = Math.Min(page, Pages - 1);
             for (int slot = 0; slot < Size && page * Size + slot < results.Count; slot++)
                 visible.Add(Source(slot), slot);
@@ -210,7 +222,19 @@ namespace InventoryExpanded
             finally { item.value = value; item.currentBarterPrice = price; }
         }
 
-        private static bool Matches(ItemBase item, string[] terms)
+        private readonly ItemSearch index = new ItemSearch(EquipmentText,
+            key => LocalizationHelper.GetItemNotes(key),
+            skill => LocalizationHelper.GetSkillInfo(skill, LocalizationHelper.SkillTextType.Text),
+            (modifier, context) => modifier.CheckForBonuses(context));
+        private bool keepIndex, loadedSkills;
+
+        private void InvalidateSearch()
+        {
+            index.Clear();
+            loadedSkills = false;
+        }
+
+        private static string EquipmentText(ItemBase item)
         {
             bool hidden = item.needsIdentification && !item.identified;
             string name = hidden || string.IsNullOrEmpty(item.identifiedName)
@@ -218,22 +242,15 @@ namespace InventoryExpanded
             string title = LocalizationHelper.GetComplexItemName(name);
             if (!hidden && !string.IsNullOrEmpty(item.modifiedName))
                 title += " " + LocalizationHelper.GetComplexItemName(item.modifiedName);
-            if (!string.IsNullOrWhiteSpace(item.engravedName)) title = item.engravedName;
-            if (string.IsNullOrWhiteSpace(title)) title = hidden ? "Unidentified" : item.m_ItemType.ToString();
-            if (item.numberInStack > 1) title += "  x" + item.numberInStack;
-            string material = item.m_MaterialType == ItemBase.MaterialType.Blank ? "" : item.m_MaterialType.ToString();
-            var placement = item.m_BodyPlacement;
-            if (placement == Slot.Shield && !InventoryCategories.IsShield(item)) placement = Slot.None;
-            string metadata = InventoryCategories.Keywords(item);
-            string extra = hidden ? "" : $"{item.namePrefix} {item.modifiedName} {item.setName}";
+            if (!hidden && !string.IsNullOrEmpty(item.auraName))
+                title += " " + LocalizationHelper.GetItemInfo(item.auraName);
             if (InventoryCategories.IsWeapon(item))
             {
                 string grip = WeaponsBy.FirstOrDefault(w => w.style != 0 && w.style == item.m_WeaponType).label;
-                metadata += " " + WeaponsBy.FirstOrDefault(w => w.kind != 0 && w.kind == item.m_WeaponClass).label;
-                extra += $" {item.m_WeaponClass} {item.m_WeaponType} {grip?.Replace('-', ' ')}";
+                title += " " + WeaponsBy.FirstOrDefault(w => w.kind != 0 && w.kind == item.m_WeaponClass).label;
+                title += $" {item.m_WeaponClass} {item.m_WeaponType} {grip?.Replace('-', ' ')}";
             }
-            var keywords = $"{title} {name} {material} {metadata} {item.m_ItemType} {placement} {extra}";
-            return terms.All(t => keywords.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+            return title;
         }
 
         private void ToggleOrder(Order option)
@@ -266,10 +283,10 @@ namespace InventoryExpanded
             page = 0;
             filtered = category != 0 || unidentified || sellable || order != Order.Original || !string.IsNullOrWhiteSpace(search.text);
             if (!filtered) Rebuild();
-            Refresh();
+            Refresh(true);
         }
 
-        private void Refresh()
+        private void Refresh(bool filterOnly = false)
         {
             ui.currentItem = ui.currentlySelectedItem = ui.previouslySelectedItem = null;
             ui.currentItemBase = null;
@@ -277,19 +294,22 @@ namespace InventoryExpanded
             ui.itemStatsDisplay.SetActive(false);
             ui.markForSaleButton.SetActive(false);
             if (ui.itemHighlighter != null) Destroy(ui.itemHighlighter);
-            ui.PopulateSharedInventory();
+            keepIndex = filterOnly;
+            try { ui.PopulateSharedInventory(); }
+            finally { keepIndex = false; }
         }
 
         internal void Navigate(int delta, bool jump)
         {
             page = jump ? (delta == 0 ? 0 : Pages - 1) : Mathf.Clamp(page + delta, 0, Pages - 1);
-            Refresh();
+            Refresh(true);
         }
 
         internal static void BeforeGrid(UIController owner)
         {
             var panel = instance;
             if (panel == null || panel.ui != owner) return;
+            if (!panel.keepIndex) panel.InvalidateSearch();
             panel.RestoreSlots();
             if (!panel.filtered) return;
             if (!panel.Available()) { panel.Hide(); return; }
@@ -446,7 +466,7 @@ namespace InventoryExpanded
             search.customCaretColor = true;
             search.caretColor = Gold;
             search.selectionColor = new Color(1f, .73f, .12f, .35f);
-            var hint = Label(field.transform, "Search names, materials or slots", 0, 0, 558, 32, 16, Parchment);
+            var hint = Label(field.transform, "Search items, materials, spells or bonuses", 0, 0, 558, 32, 16, Parchment);
             hint.alignment = TextAnchor.MiddleLeft;
             search.placeholder = hint;
             search.characterLimit = 96;
