@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Version>0.5.1</Version>
+    <GameDir Condition="'$(GameDir)' == ''">D:\SSD3Pelit\SSD3Steam\steamapps\common\Caves of Lore\CavesOfLore</GameDir>
+    <Managed>$(GameDir)\Caves of Lore_Data\Managed</Managed>
+    <Loader>$(GameDir)\BepInEx\core</Loader>
+  </PropertyGroup>
+  <ItemGroup>
+    <GameReference Include="$(Loader)\BepInEx.dll;$(Loader)\0Harmony.dll" />
+    <GameReference Include="$(Managed)\UnityEngine.InputLegacyModule.dll;$(Managed)\UnityEngine.UIModule.dll;$(Managed)\UnityEngine.TextRenderingModule.dll" />
+    <GameReference Include="$(Managed)\Assembly-CSharp.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.UI.dll" />
+    <Reference Include="@(GameReference)" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('%(GameReference.Identity)')" Text="Missing reference %(GameReference.Identity). Check GameDir and BepInEx installation." />
+  </Target>
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <Error Condition="!Exists('$(GameDir)\Caves of Lore.exe')" Text="Game executable missing. Check GameDir." />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins\InventoryExpanded" />
+  </Target>
+</Project>

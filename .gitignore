@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+*.dll
+*.exe
+*.pdb
+*.zip
+*.log
+BepInEx/
+Managed/
+Caves of Lore_Data/
+backups/
+COL-Backups/
+SAVEGAME*
+decompiled/
