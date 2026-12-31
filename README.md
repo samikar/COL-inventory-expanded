@@ -1,7 +1,13 @@
 ﻿# Caves of Lore — Inventory Expanded
 
-Version 0.7.0 searches item descriptions, spells and bonuses alongside names and materials. The filter window uses the inventory font and draws its own pixel-art frames at runtime.
+Version 0.7.1 fixes a combat bug where another party member using an ability could hide a spell granted by equipped gear.
 The development baseline is Windows x64, Steam build 27461508, Unity 2022.3.62f3 (Mono).
+
+## Equipment spells in combat
+
+The fix pairs each character's equipment with their own spells when the game checks prerequisites. The game still decides which spells are unlocked. Look for `Equipment spell lock fix registered` in the BepInEx log.
+
+Run `.\Test-SpellLocks.ps1` after building. In game, use a character who relies on a staff for Ice Block and has yet to meet its prerequisite. Cast a spell, let a different party member use a non-spell ability, then check that Ice Block remains visible on the caster's next turn without opening inventory. Remove the staff and verify that access goes away if no other source grants the spell.
 
 ## Stack duplicates
 

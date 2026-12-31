@@ -7,7 +7,7 @@ using System.IO;
 namespace InventoryExpanded
 {
     [HarmonyPatch]
-    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.7.0")]
+    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.7.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         private readonly Harmony patches = new Harmony("col.inventoryexpanded");
@@ -36,6 +36,17 @@ namespace InventoryExpanded
             {
                 patches.UnpatchSelf();
                 Logger.LogError(error);
+                return;
+            }
+
+            try
+            {
+                patches.PatchAll(typeof(EquipmentSpellLocks));
+                Report("Equipment spell lock fix registered.");
+            }
+            catch (Exception error)
+            {
+                Logger.LogWarning($"Could not register equipment spell lock fix. Inventory hooks remain active. {error}");
             }
         }
 
