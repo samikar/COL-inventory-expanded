@@ -11,13 +11,7 @@ namespace InventoryExpanded
         private string stackMessage;
         private float stackMessageUntil;
 
-        private static bool Showing(GameObject obj) => obj != null && obj.activeInHierarchy;
-
-        private bool CanStack() => !stacking && Available() && !modal.activeSelf && !ui.isDragging &&
-            !ui.equipping && !ui.identifying && !ui.talking && !ui.combatResolutionToggle &&
-            !ui.stashIsOpen && !ui.swappingCharacters && !Showing(ui.sortingMenu) &&
-            !Showing(ui.loadingScreenSplit) && !Showing(ui.splitSetupGroup) &&
-            !Showing(ui.selectNumberGroup) && !Showing(ui.trashOptions);
+        private bool CanStack() => !modal.activeSelf && CanEditInventory(forStacking: true);
 
         private void StackAll()
         {

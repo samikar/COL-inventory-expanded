@@ -68,6 +68,11 @@ Assert-CategoryMatch Armor $false $true
 $item.locked = $true
 Assert-CategoryMatch Armor $false $false $true
 $item.locked = $false
+$item.sellLock = $true
+Assert-CategoryMatch Armor $false $false $true
+Assert-CategoryMatch Armor $true
+$item.sellLock = $false
+Assert-CategoryMatch Armor $true $false $true
 $item.canBeSold = $false
 Assert-CategoryMatch Armor $false $false $true
 "Passed $($groups.Count) groups across $($types.Length) item types, special cases, equipment and status filters."

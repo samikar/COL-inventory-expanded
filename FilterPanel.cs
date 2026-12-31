@@ -11,6 +11,19 @@ using WeaponType = ItemBase.WeaponType;
 
 namespace InventoryExpanded
 {
+    internal static class InventoryActions
+    {
+        internal static bool Blocked(UIController ui, bool dialog, bool quantity, bool split, bool forStacking)
+        {
+            if (dialog || ui.isDragging || ui.equipping || ui.identifying || ui.talking ||
+                ui.combatResolutionToggle || ui.stashIsOpen || ui.swappingCharacters) return true;
+
+            // The game shows split controls immediately on selecting any ordinary stack.
+            if (forStacking) return quantity || split;
+            return (quantity || split) && !(split && ui.currentItemBase?.numberInStack > 1);
+        }
+    }
+
     internal sealed partial class FilterPanel : MonoBehaviour
     {
         private const int Weapons = InventoryCategories.Weapons;
@@ -35,6 +48,7 @@ namespace InventoryExpanded
         private Font font;
         private GameObject launcher, modal, clear;
         private InputField search;
+        private string appliedSearch = "";
         private Text count;
         private readonly Button[] chips = new Button[Categories.Length];
         private int category, page;
@@ -89,6 +103,14 @@ namespace InventoryExpanded
             ui.ItemInvSlot != null && ui.ItemInvSlot.Count > 0 && ui.ItemInvSlot[0] != null &&
             ui.ItemInvSlot[0].activeInHierarchy;
 
+        private static bool Showing(GameObject obj) => obj != null && obj.activeInHierarchy;
+
+        // Keep temporary action locks separate from Available(). Losing the inventory
+        // context resets the filter, whereas a pending action must preserve it.
+        private bool CanEditInventory(bool forStacking = false) => !stacking && Available() &&
+            !InventoryActions.Blocked(ui, Showing(ui.sortingMenu) || Showing(ui.loadingScreenSplit) ||
+                Showing(ui.trashOptions), Showing(ui.selectNumberGroup), Showing(ui.splitSetupGroup), forStacking);
+
         private void Update()
         {
             if (ui == null) { Destroy(gameObject); return; }
@@ -102,6 +124,7 @@ namespace InventoryExpanded
                 }
                 return;
             }
+            if (modal.activeSelf && !CanEditInventory()) Close();
             if (Input.GetKeyDown(KeyCode.F6))
             {
                 if (modal.activeSelf) Close(); else Open();
@@ -111,7 +134,7 @@ namespace InventoryExpanded
 
         private void Open()
         {
-            if (!Available() || ui.isDragging) return;
+            if (!CanEditInventory()) return;
             launcher.SetActive(false);
             modal.SetActive(true);
             if (!filtered) Rebuild();
@@ -135,7 +158,8 @@ namespace InventoryExpanded
             ResetOptions();
             kind = 0;
             style = 0;
-            search.SetTextWithoutNotify("");
+            appliedSearch = "";
+            search.SetTextWithoutNotify(appliedSearch);
             visible.Clear();
             results.Clear();
             RestoreSlots();
@@ -150,6 +174,7 @@ namespace InventoryExpanded
 
         private void ResetFilter()
         {
+            if (!CanEditInventory()) return;
             search.SetTextWithoutNotify("");
             SelectCategory(0);
         }
@@ -279,7 +304,12 @@ namespace InventoryExpanded
 
         private void Apply()
         {
-            if (!Available()) return;
+            if (!CanEditInventory())
+            {
+                search.SetTextWithoutNotify(appliedSearch);
+                return;
+            }
+            appliedSearch = search.text;
             page = 0;
             filtered = category != 0 || unidentified || sellable || order != Order.Original || !string.IsNullOrWhiteSpace(search.text);
             if (!filtered) Rebuild();
@@ -288,6 +318,11 @@ namespace InventoryExpanded
 
         private void Refresh(bool filterOnly = false)
         {
+            if (Showing(ui.splitSetupGroup))
+            {
+                ui.splitSetupGroup.SetActive(false);
+                if (Showing(ui.selectNumberGroup)) ui.selectNumberGroup.SetActive(false);
+            }
             ui.currentItem = ui.currentlySelectedItem = ui.previouslySelectedItem = null;
             ui.currentItemBase = null;
             ui.fetchNumMod = 0;
@@ -301,6 +336,7 @@ namespace InventoryExpanded
 
         internal void Navigate(int delta, bool jump)
         {
+            if (!CanEditInventory()) return;
             page = jump ? (delta == 0 ? 0 : Pages - 1) : Mathf.Clamp(page + delta, 0, Pages - 1);
             Refresh(true);
         }
@@ -342,7 +378,7 @@ namespace InventoryExpanded
             var items = ui.partyController.inventoryItems;
             if (index < items.Count && items[index] != null && items[index] == results[page * Size + slot].item)
                 return true;
-            Refresh();
+            if (CanEditInventory()) Refresh();
             return false;
         }
 
@@ -432,7 +468,7 @@ namespace InventoryExpanded
             colors.pressedColor = new Color(.49f, .49f, .49f);
             colors.fadeDuration = .06f;
             button.colors = colors;
-            button.onClick.AddListener(() => action());
+            button.onClick.AddListener(() => { if (CanEditInventory()) action(); });
             Label(image.transform, title.ToUpperInvariant(), 0, 0, w - 10, h - 9, 16, Color.white);
             return button;
         }

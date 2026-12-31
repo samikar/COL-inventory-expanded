@@ -11,6 +11,7 @@ namespace InventoryExpanded
             item.m_ItemType != ItemBase.ItemType.Chest && !item.chest &&
             !string.IsNullOrEmpty(item.prefabName) && item.prefabName != "blank_item" &&
             !item.locked && !item.sellLock && !item.hasBeenModified && !item.unique &&
+            (item.statChangeBase == null || item.statChangeBase.Count == 0) &&
             item.stackMax > 1 && item.numberInStack > 0 && item.numberInStack < item.stackMax &&
             item.itemAttributeModifiers != null;
 
@@ -18,6 +19,7 @@ namespace InventoryExpanded
             a.m_ItemType == b.m_ItemType && a.prefabName == b.prefabName &&
             a.m_MaterialType == b.m_MaterialType && a.stackMax == b.stackMax &&
             a.markedForSale == b.markedForSale && a.canBeSold == b.canBeSold &&
+            a.lastExchangedFor == b.lastExchangedFor &&
             a.identified == b.identified && a.needsIdentification == b.needsIdentification &&
             a.identifyCounter == b.identifyCounter && a.engravedName == b.engravedName &&
             a.modifiedName == b.modifiedName && a.used == b.used &&

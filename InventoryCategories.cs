@@ -56,7 +56,7 @@ namespace InventoryExpanded
         {
             if (item.m_ItemType == Kind.Blank || !Choices[category].matches(item)) return false;
             if (unidentified && (!item.needsIdentification || item.identified)) return false;
-            return !sellable || (item.canBeSold && !item.locked);
+            return !sellable || (item.canBeSold && !item.locked && !item.sellLock);
         }
 
         internal static string Keywords(ItemBase item)

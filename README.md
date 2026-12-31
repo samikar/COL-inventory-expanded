@@ -1,6 +1,6 @@
 ﻿# Caves of Lore — Inventory Expanded
 
-Version 0.7.1 fixes a combat bug where another party member using an ability could hide a spell granted by equipped gear.
+Version 0.7.2 protects stack effects and resale prices, excludes sale-locked items from Sellable, and pauses filter controls during pending inventory actions.
 The development baseline is Windows x64, Steam build 27461508, Unity 2022.3.62f3 (Mono).
 
 ## Equipment spells in combat
@@ -15,7 +15,7 @@ Click the stacked bars above Sort to consolidate compatible items across **every
 
 Stack All fills earlier partial stacks first. With a limit of 99, stacks of 70, 50 and 40 become 99 and 61. Full stacks stay in place. The button reports the quantity moved and slots freed, and preserves the active filter. Empty slots remain where they were freed.
 
-The mod skips containers, unique or modified items, locked items and non-stackable items. It respects the game's material and modifier checks and keeps different sale marks, identification states and custom names separate. Equipped gear and items inside chests are outside the shared list. Finish dragging, splitting or transferring before stacking.
+Stack All skips containers, unique or modified items, items with active stat effects, locked items and non-stackable items. It respects the game's material and modifier checks and keeps different recorded resale prices, sale marks, identification states and custom names separate. Equipped gear and items inside chests are outside the shared list. Finish dragging, splitting or transferring before stacking.
 
 Run `.\Test-Stacking.ps1` after building to exercise the planner with a stand-in for the game's compatibility check. For in-game testing, use a backed-up save. Split an item, apply an unrelated filter, stack twice, and verify total quantities, empty slots, selection and equipment. Save to a separate slot and reload to verify persistence.
 
@@ -27,7 +27,7 @@ Search includes item notes, spellbook entries, granted spell and skill names, au
 
 - **Item type** covers the sorting menu's 16 groups. Books includes spellbooks, lore books and the Codex. Gems & Ore includes Iron Ore, Silver Ore, Corundum Ore, Manatite and Elder Stone. Ingredients excludes those five.
 - **Equipment slot** includes Helmets for headwear and Gloves for hand gear. Chest is a torso slot. Chests in the item type section are containers.
-- **Unidentified** and **Sellable** can be combined with any category. Sellable checks the game's sale flag and excludes locked items. Merchant-specific restrictions only apply in shops, where the filter is unavailable.
+- **Unidentified** and **Sellable** can be combined with any category. Sellable checks the game's sale flag and excludes both locked and sale-locked items. Merchant-specific restrictions only apply in shops, where the filter is unavailable.
 - **Newest** and **Value** order the filtered grid from highest to lowest using pickup time or calculated item value. Click the selected order again to return to inventory order. Neither changes the stored inventory.
 - **Archery** groups arrows and quivers. **Bows** shows the weapons themselves. **Shields** excludes ammunition even when equipped in the off hand.
 - Weapon class and handling combine. Click a selected weapon option again to clear it. **Weapons** clears both while keeping weapons only. Handling follows the game's base weapon type, regardless of a character's special abilities.
@@ -37,7 +37,11 @@ Search includes item notes, spellbook entries, granted spell and skill names, au
 
 The filter reads the entire shared list without sorting or moving items. It is intended for normal inventory use outside combat, shops and transfers.
 
+Filter changes, clearing and filtered paging pause during actions such as dragging, equipping, identifying and confirming a discard. Finish or cancel the action to resume with the same filter. Selecting an ordinary stack still allows filtering.
+
 ## Filter regression checks
+
+Run `.\Test-InventoryActions.ps1` to check when filtering and stacking are allowed. In game, select a stack and open the filter with F6. Apply a filter, select a matching item, open the discard confirmation and try F6, Clear and paging. Cancel the discard and verify the same item and filter remain selected and the controls work again.
 
 After building, run `.\Test-Categories.ps1` in Windows PowerShell to check the compiled filters against the game's item types. Pass `-GameDir` for another installation.
 

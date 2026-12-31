@@ -33,6 +33,21 @@ Assert-StackPlan ((70,50,40) | ForEach-Object {New-TestStack $_}) @(99,61,0)
 Assert-StackPlan ((99,30,20) | ForEach-Object {New-TestStack $_}) @(99,50,0)
 Assert-StackPlan ((99,99) | ForEach-Object {New-TestStack $_}) @(99,99)
 Assert-StackPlan ((80,40) | ForEach-Object {New-TestStack $_}) @(99,21)
+$a = New-TestStack 2
+$b = New-TestStack 7
+$b.statChangeBase.Add([StatChangeBase]::new())
+Assert-StackPlan @($a,$b) @(2,7)
+Assert-StackPlan @($b,$a) @(7,2)
+$a.statChangeBase.Add([StatChangeBase]::new())
+Assert-StackPlan @($a,$b) @(2,7)
+$a = New-TestStack 2
+$b = New-TestStack 7
+$b.lastExchangedFor = 123
+Assert-StackPlan @($a,$b) @(2,7)
+$a.lastExchangedFor = 42
+Assert-StackPlan @($a,$b) @(2,7)
+$a.lastExchangedFor = 123
+Assert-StackPlan @($a,$b) @(9,0)
 foreach ($flag in 'locked','sellLock','markedForSale','identified','needsIdentification','hasBeenModified','unique','chest','used') {
     $b = New-TestStack 7
     $b.$flag = $true
