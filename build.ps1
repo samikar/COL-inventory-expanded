@@ -1,6 +1,7 @@
 param(
     [switch]$Deploy,
-    [string]$GameDir
+    [string]$GameDir,
+    [switch]$Package
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,3 +17,4 @@ if ($Deploy) {
 }
 dotnet build "$PSScriptRoot\InventoryExpanded.csproj" -c Release @options
 if ($LASTEXITCODE -ne 0) { throw 'Inventory Expanded build failed.' }
+if ($Package) { & "$PSScriptRoot\package.ps1" }

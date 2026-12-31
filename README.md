@@ -3,6 +3,17 @@
 Version 0.7.2 protects stack effects and resale prices, excludes sale-locked items from Sellable, and pauses filter controls during pending inventory actions.
 The development baseline is Windows x64, Steam build 27461508, Unity 2022.3.62f3 (Mono).
 
+## Install from a ZIP
+
+Choose **Full** for a clean Windows x64 installation. Choose **PluginOnly** to update Inventory Expanded or install it alongside an existing BepInEx 5 setup. Full includes BepInEx 5.4.23.6. Avoid overwriting an existing loader or custom configuration.
+
+1. Close the game and back up your saves.
+2. In Steam, right-click Caves of Lore and choose **Manage > Browse local files**. Locate the folder containing `Caves of Lore.exe`.
+3. Copy the contents of the ZIP directly into that folder. Merge the BepInEx folders and replace the old mod DLL when updating.
+4. Start the game, open the party inventory outside combat and press **F6**.
+
+Players do not need the SDK or developer tools. To remove the mod, close the game and delete only `BepInEx\plugins\InventoryExpanded`.
+
 ## Equipment spells in combat
 
 The fix pairs each character's equipment with their own spells when the game checks prerequisites. The game still decides which spells are unlocked. Look for `Equipment spell lock fix registered` in the BepInEx log.
@@ -57,7 +68,7 @@ Run `.\Test-Search.ps1` for matching and cache tests using stand-ins for Unity l
 - Test a search with multiple pages and an incomplete last page. Verify the page counter, empty cells, and original page after Clear. Check dragging is blocked during filtering and restored afterward.
 - The game reads keyboard state through both `KeyMapperController` and direct Unity calls in `PlayerController.Update`. After game updates check Unity's Player.log for the guarded keyboard read count and retest shortcut isolation.
 
-## Setup on another machine
+## Developer setup on another machine
 
 1. Close the game and back up `SAVEGAME*` from both `%USERPROFILE%\AppData\LocalLow\Red Plume LLC\Caves of Lore` and the game's `Caves of Lore_Data\StreamingAssets` into separate folders outside the repository.
 2. Install the .NET 10 SDK. The plugin targets .NET Standard 2.1.
@@ -72,11 +83,16 @@ Run these commands in PowerShell from the repository root.
 # Compile only
 .\build.ps1
 
+# Build Full and PluginOnly ZIPs in dist without deploying
+.\build.ps1 -Package
+
 # Close the game first. Rebuild and copy only InventoryExpanded.dll
 .\build.ps1 -Deploy
 ```
 
-The default game folder is `D:\SSD3Pelit\SSD3Steam\steamapps\common\Caves of Lore\CavesOfLore`. Pass `-GameDir 'D:\path to game'` to either command to override it. The build references local game and loader DLLs directly. Keep any local decompiler output under the ignored `decompiled/` directory.
+The default game folder is `D:\SSD3Pelit\SSD3Steam\steamapps\common\Caves of Lore\CavesOfLore`. Pass `-GameDir 'D:\path to game'` to override it. The build references local game and loader DLLs directly. Keep any local decompiler output under the ignored `decompiled/` directory.
+
+Packaging downloads the official Windows loader, third-party notices and Unity Doorstop source from GitHub on first use. It verifies SHA-256 checksums before using files from `obj/package-cache`. Only the compiled plugin, installation instructions and verified dependencies go into the ZIPs.
 
 ## Runtime check and removal
 
