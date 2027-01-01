@@ -139,11 +139,13 @@ namespace InventoryExpanded
             }
             toolbar.localScale = Vector3.one * (size / 56f);
             toolbar.anchoredPosition = center;
+            bool showStack = ShowStackAll;
+            stackButton.gameObject.SetActive(showStack);
             stackButton.interactable = CanStack();
             filterButton.interactable = clearButton.interactable = CanEditInventory();
-            bool stackHover = RectTransformUtility.RectangleContainsScreenPoint(
+            bool stackHover = showStack && RectTransformUtility.RectangleContainsScreenPoint(
                 (RectTransform)stackButton.transform, Input.mousePosition);
-            bool showResult = Time.unscaledTime < stackMessageUntil;
+            bool showResult = showStack && Time.unscaledTime < stackMessageUntil;
             bool over = RectTransformUtility.RectangleContainsScreenPoint(toolbar, Input.mousePosition);
             bool reset = clear.activeSelf &&
                 RectTransformUtility.RectangleContainsScreenPoint((RectTransform)clear.transform, Input.mousePosition);

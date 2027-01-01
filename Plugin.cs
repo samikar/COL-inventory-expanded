@@ -7,7 +7,7 @@ using System.IO;
 namespace InventoryExpanded
 {
     [HarmonyPatch]
-    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.7.2")]
+    [BepInPlugin("col.inventoryexpanded", "Inventory Expanded", "0.7.4")]
     public sealed class Plugin : BaseUnityPlugin
     {
         private readonly Harmony patches = new Harmony("col.inventoryexpanded");
@@ -47,6 +47,29 @@ namespace InventoryExpanded
             catch (Exception error)
             {
                 Logger.LogWarning($"Could not register equipment spell lock fix. Inventory hooks remain active. {error}");
+            }
+
+            try
+            {
+                patches.PatchAll(typeof(ForgeFilters));
+                patches.PatchAll(typeof(LeaveForge));
+                ForgeFilters.Enabled = true;
+                Report("Forge inventory filtering registered.");
+            }
+            catch (Exception error)
+            {
+                Logger.LogWarning($"Forge filters disabled. {error}");
+            }
+
+            try
+            {
+                patches.PatchAll(typeof(CombatShortcuts));
+                CombatShortcuts.Enabled = true;
+                Report("Combat inventory filtering registered.");
+            }
+            catch (Exception error)
+            {
+                Logger.LogWarning($"Combat filters disabled. {error}");
             }
         }
 

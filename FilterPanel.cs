@@ -13,9 +13,23 @@ namespace InventoryExpanded
 {
     internal static class InventoryActions
     {
+        internal static bool AllowsFilter(UIController ui, bool forgeVisible, bool inMenu, bool inCombat)
+        {
+            if (inMenu || ui.shopping || ui.training || ui.brewing || ui.duplicateOpen ||
+                ui.stashInventoryToggle || ui.giveItemToggle || ui.combatResolutionToggle) return false;
+            if (ui.servicing) return !inCombat && forgeVisible;
+            if (!ui.inventoryToggle || !ui.displayInventory) return false;
+            if (!inCombat) return true;
+
+            // Only the character inventory uses the normal shared grid during battle.
+            var combat = ui.combatCycler;
+            return !(combat is null) && combat.handlingInventory && !combat.roundOver && !combat.roundOverPreEmpt;
+        }
+
         internal static bool Blocked(UIController ui, bool dialog, bool quantity, bool split, bool forStacking)
         {
-            if (dialog || ui.isDragging || ui.equipping || ui.identifying || ui.talking ||
+            if (dialog || ui.isDragging || ui.equipping || ui.identifying ||
+                (ui.servicing ? forStacking : ui.talking) ||
                 ui.combatResolutionToggle || ui.stashIsOpen || ui.swappingCharacters) return true;
 
             // The game shows split controls immediately on selecting any ordinary stack.
@@ -75,7 +89,8 @@ namespace InventoryExpanded
                 Destroy(instance.gameObject);
                 instance = null;
             }
-            if (instance == null && owner.inventoryToggle)
+            bool open = owner.inventoryToggle || ForgeFilters.IsOpen(owner);
+            if (instance == null && open)
             {
                 var root = new GameObject("Inventory Expanded", typeof(RectTransform), typeof(Canvas),
                     typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -92,13 +107,13 @@ namespace InventoryExpanded
                 instance.Build();
             }
             if (instance == null) return;
-            if (!owner.inventoryToggle) instance.Hide();
+            if (!open) instance.Hide();
         }
 
-        private bool Available() => ui != null && ui.inventoryToggle && ui.displayInventory &&
-            !ui.shopping && !ui.servicing && !ui.training && !ui.brewing && !ui.duplicateOpen &&
-            !ui.stashInventoryToggle && !ui.giveItemToggle && SceneController.sceneController != null &&
-            !SceneController.sceneController.inMenu && !SceneController.sceneController.inCombat &&
+        private bool Available() => ui != null && SceneController.sceneController != null &&
+            (!SceneController.sceneController.inCombat || CombatShortcuts.Enabled) &&
+            InventoryActions.AllowsFilter(ui, ForgeFilters.IsOpen(ui),
+                SceneController.sceneController.inMenu, SceneController.sceneController.inCombat) &&
             ui.partyController != null && ui.partyController.inventoryItems != null &&
             ui.ItemInvSlot != null && ui.ItemInvSlot.Count > 0 && ui.ItemInvSlot[0] != null &&
             ui.ItemInvSlot[0].activeInHierarchy;
@@ -107,7 +122,11 @@ namespace InventoryExpanded
 
         // Keep temporary action locks separate from Available(). Losing the inventory
         // context resets the filter, whereas a pending action must preserve it.
+        private bool ShowStackAll => !ui.servicing && SceneController.sceneController != null &&
+            !SceneController.sceneController.inCombat;
+
         private bool CanEditInventory(bool forStacking = false) => !stacking && Available() &&
+            (!forStacking || ShowStackAll) &&
             !InventoryActions.Blocked(ui, Showing(ui.sortingMenu) || Showing(ui.loadingScreenSplit) ||
                 Showing(ui.trashOptions), Showing(ui.selectNumberGroup), Showing(ui.splitSetupGroup), forStacking);
 
@@ -118,7 +137,7 @@ namespace InventoryExpanded
             {
                 if (filtered || modal.activeSelf || launcher.activeSelf)
                 {
-                    bool restore = filtered && ui.inventoryToggle;
+                    bool restore = filtered && (ui.inventoryToggle || Showing(ui.ItemInvSlot?.FirstOrDefault()));
                     Hide();
                     if (restore) ui.PopulateSharedInventory();
                 }
@@ -328,6 +347,7 @@ namespace InventoryExpanded
             ui.fetchNumMod = 0;
             ui.itemStatsDisplay.SetActive(false);
             ui.markForSaleButton.SetActive(false);
+            if (ui.servicing) ClearForgeSelection();
             if (ui.itemHighlighter != null) Destroy(ui.itemHighlighter);
             keepIndex = filterOnly;
             try { ui.PopulateSharedInventory(); }
@@ -562,8 +582,23 @@ namespace InventoryExpanded
         private static bool BeforeKey() => !FilterPanel.BlockKeys;
     }
 
-    // The player controller also polls Unity directly. Redirect just its keyboard
-    // reads so the rest of the game loop and the text field keep receiving updates.
+    // Both controllers poll Unity directly. Guard only keyboard reads so the rest
+    // of the game loop and the text field keep receiving updates.
+    [HarmonyPatch]
+    internal static class CombatShortcuts
+    {
+        internal static bool Enabled;
+
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(CombatCycler), "Update");
+            yield return AccessTools.Method(typeof(CombatCycler), "LateUpdate");
+        }
+
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+            PlayerShortcuts.Redirect(instructions);
+    }
+
     [HarmonyPatch(typeof(PlayerController), "Update")]
     internal static class PlayerShortcuts
     {
@@ -575,7 +610,7 @@ namespace InventoryExpanded
         private static bool GetKey(string key) => !FilterPanel.BlockKeys && Input.GetKey(key);
 
         [HarmonyTranspiler]
-        private static IEnumerable<CodeInstruction> Redirect(IEnumerable<CodeInstruction> instructions)
+        internal static IEnumerable<CodeInstruction> Redirect(IEnumerable<CodeInstruction> instructions)
         {
             int replaced = 0;
             foreach (var instruction in instructions)
@@ -590,8 +625,8 @@ namespace InventoryExpanded
                 }
                 yield return instruction;
             }
-            if (replaced == 0) throw new InvalidOperationException("No player shortcut reads found");
-            Debug.Log($"Inventory Expanded: guarded {replaced} player keyboard reads");
+            if (replaced == 0) throw new InvalidOperationException("No keyboard shortcut reads found");
+            Debug.Log($"Inventory Expanded: guarded {replaced} keyboard reads");
         }
     }
 }

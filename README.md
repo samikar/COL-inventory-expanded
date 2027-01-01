@@ -1,6 +1,6 @@
 ﻿# Caves of Lore — Inventory Expanded
 
-Version 0.7.2 protects stack effects and resale prices, excludes sale-locked items from Sellable, and pauses filter controls during pending inventory actions.
+Version 0.7.4 adds filtering to the **Inventory** tab during combat and retains the blacksmith's **Forge Item** filters.
 The development baseline is Windows x64, Steam build 27461508, Unity 2022.3.62f3 (Mono).
 
 ## Install from a ZIP
@@ -38,7 +38,7 @@ Search includes item notes, spellbook entries, granted spell and skill names, au
 
 - **Item type** covers the sorting menu's 16 groups. Books includes spellbooks, lore books and the Codex. Gems & Ore includes Iron Ore, Silver Ore, Corundum Ore, Manatite and Elder Stone. Ingredients excludes those five.
 - **Equipment slot** includes Helmets for headwear and Gloves for hand gear. Chest is a torso slot. Chests in the item type section are containers.
-- **Unidentified** and **Sellable** can be combined with any category. Sellable checks the game's sale flag and excludes both locked and sale-locked items. Merchant-specific restrictions only apply in shops, where the filter is unavailable.
+- **Unidentified** and **Sellable** can be combined with any category. Sellable checks the game's sale flag and excludes both locked and sale-locked items. It does not check merchant preferences or forging eligibility.
 - **Newest** and **Value** order the filtered grid from highest to lowest using pickup time or calculated item value. Click the selected order again to return to inventory order. Neither changes the stored inventory.
 - **Archery** groups arrows and quivers. **Bows** shows the weapons themselves. **Shields** excludes ammunition even when equipped in the off hand.
 - Weapon class and handling combine. Click a selected weapon option again to clear it. **Weapons** clears both while keeping weapons only. Handling follows the game's base weapon type, regardless of a character's special abilities.
@@ -46,11 +46,15 @@ Search includes item notes, spellbook entries, granted spell and skill names, au
 - Press **Done** or **F6** to collapse the controls. Matching items occupy consecutive slots in the normal grid. Use the game's page buttons to browse and click an icon to inspect the item.
 - The funnel turns gold while filtered. Hover over it for a summary and match count. Click the **X** below it to restore the ordinary inventory and enable dragging again. Closing the inventory clears the filter.
 
-The filter reads the entire shared list without sorting or moving items. It is intended for normal inventory use outside combat, shops and transfers.
+At the blacksmith, choose **Forge Item**, then press **F6** or use the funnel. Select a result and close the filter window before forging. The game still determines which items and materials qualify. Forging clears the filter and returns to the selected item's original inventory page. Leaving Forge Item clears the filter too. Stack All stays hidden during forging.
+
+During combat, open the character's **Inventory** tab and use **F6** or the funnel as usual. Stack All stays hidden. The game controls who can equip or use items. The quick-use list, battle loot, trading, other services and transfers remain outside the filter.
 
 Filter changes, clearing and filtered paging pause during actions such as dragging, equipping, identifying and confirming a discard. Finish or cancel the action to resume with the same filter. Selecting an ordinary stack still allows filtering.
 
 ## Filter regression checks
+
+In combat, look for `Combat inventory filtering registered` in the BepInEx log. Open the full Inventory tab, search for `chitin` and check that typing does not close the inventory or trigger an ability. Verify selection on a later filtered page, then close inventory and confirm combat shortcuts work again.
 
 Run `.\Test-InventoryActions.ps1` to check when filtering and stacking are allowed. In game, select a stack and open the filter with F6. Apply a filter, select a matching item, open the discard confirmation and try F6, Clear and paging. Cancel the discard and verify the same item and filter remain selected and the controls work again.
 

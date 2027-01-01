@@ -31,3 +31,61 @@ foreach ($flag in 'isDragging','equipping','identifying','talking','combatResolu
     Assert-ActionBlocked $false -split -quantity
 }
 'Passed inventory action, stack selection and recovery checks.'
+
+$allows = $mod.GetType('InventoryExpanded.InventoryActions').GetMethod('AllowsFilter',[Reflection.BindingFlags]'Static,NonPublic')
+function Assert-FilterContext([bool]$expected, [bool]$forge, [bool]$menu, [bool]$combat) {
+    if ($allows.Invoke($null, @($ui,$forge,$menu,$combat)) -ne $expected) {
+        throw "Unexpected filter availability at $($MyInvocation.Line)"
+    }
+}
+$ui.inventoryToggle = $ui.displayInventory = $true
+Assert-FilterContext $true $false $false $false
+Assert-FilterContext $false $false $true $false
+Assert-FilterContext $false $false $false $true
+$combat = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([CombatCycler])
+$ui.combatCycler = $combat
+Assert-FilterContext $false $false $false $true
+$combat.handlingInventory = $true
+Assert-FilterContext $true $false $false $true
+foreach ($flag in 'roundOver','roundOverPreEmpt') {
+    $combat.$flag = $true
+    Assert-FilterContext $false $false $false $true
+    $combat.$flag = $false
+}
+$ui.combatResolutionToggle = $true
+Assert-FilterContext $false $false $false $true
+$ui.combatResolutionToggle = $false
+$ui.displayInventory = $false
+Assert-FilterContext $false $false $false $true
+$ui.displayInventory = $true
+Assert-FilterContext $true $false $false $true
+$ui.inventoryToggle = $ui.displayInventory = $false
+Assert-FilterContext $false $false $false $true
+'Passed combat inventory, other tabs and post-combat checks.'
+$ui.servicing = $ui.talking = $true
+Assert-FilterContext $false $false $false $false
+Assert-FilterContext $true $true $false $false
+Assert-FilterContext $false $true $true $false
+Assert-FilterContext $false $true $false $true
+Assert-ActionBlocked $false
+Assert-ActionBlocked $true -stacking
+Assert-ActionBlocked $true -dialog
+foreach ($flag in 'shopping','training','brewing','duplicateOpen','giveItemToggle','stashInventoryToggle') {
+    $ui.$flag = $true
+    Assert-FilterContext $false $true $false $false
+    $ui.$flag = $false
+}
+$map = $mod.GetType('InventoryExpanded.ForgeFilters').GetMethod('NativeSlot',[Reflection.BindingFlags]'Static,NonPublic')
+$items = [Collections.Generic.List[ItemBase]]::new()
+foreach ($i in 0..119) { $items.Add([ItemBase]::new()) }
+$chosen = $items[116]
+foreach ($size in 15,40) {
+    $slot = $map.Invoke($null,@($items,$chosen,116,$size))
+    if ($slot -ne (116 % $size)) { throw "Wrong native forge slot for size $size" }
+    foreach ($wrong in -1,0,120) {
+        if ($map.Invoke($null,@($items,$chosen,$wrong,$size)) -ne -1) { throw "Accepted stale slot $wrong" }
+    }
+}
+$items[116] = [ItemBase]::new()
+if ($map.Invoke($null,@($items,$chosen,116,40)) -ne -1) { throw 'Accepted replaced forge item' }
+'Passed forge availability, native slot and stale item checks.'
